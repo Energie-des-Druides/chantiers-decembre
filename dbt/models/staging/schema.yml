@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_tickets
+    description: "Tickets nettoyés : une ligne par ticket, dates en UTC, codes et libellés normalisés."
+    columns:
+      - name: ticket_id
+        tests: [unique, not_null]
+      - name: canal
+        tests:
+          - accepted_values: {values: [web, email, telephone, courrier]}
+      - name: categorie
+        description: "null tant que le ticket n'est pas qualifié, ou si le libellé est inconnu"
+        tests:
+          - relationships: {to: ref('ref_categories'), field: categorie}
+      - name: urgence
+        tests:
+          - accepted_values: {values: [haute, normale, basse]}
+      - name: statut
+        tests:
+          - accepted_values: {values: [nouveau, en_cours, en_attente_client, clos]}
+      - name: note_satisfaction
+        tests:
+          - accepted_values: {values: [1, 2, 3, 4, 5], quote: false}
+      - name: date_creation_utc
+        tests: [not_null]
+      - name: client_id
+        tests:
+          - relationships:
+              to: ref('stg_clients')
+              field: client_id
+              config: {severity: warn}
+      - name: agent_id
+        description: "Un agent présent dans les tickets mais absent du référentiel : à signaler, pas à effacer."
+        tests:
+          - relationships:
+              to: ref('stg_agents')
+              field: agent_id
+              config: {severity: warn}
+
+  - name: stg_clients
+    columns:
+      - name: client_id
+        tests: [unique, not_null]
+      - name: type_client
+        tests:
+          - accepted_values: {values: [particulier, professionnel]}
+
+  - name: stg_agents
+    columns:
+      - name: agent_id
+        tests: [unique, not_null]
+
+  - name: stg_jeu_de_test
+    columns:
+      - name: ticket_id
+        tests: [unique, not_null]

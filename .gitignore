@@ -1,0 +1,12 @@
+.env
+data/
+mlflow/
+logs/
+sortie/
+etat/
+service/modeles/
+service/donnees/
+dbt/target/
+dbt/logs/
+.venv/
+__pycache__/

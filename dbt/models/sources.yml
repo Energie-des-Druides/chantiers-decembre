@@ -1,0 +1,13 @@
+version: 2
+sources:
+  - name: raw
+    description: "Documents bruts de l'API, tels que reçus (ingestion/ingerer.py). Une ligne par réception."
+    schema: raw
+    tables:
+      - name: tickets
+      - name: clients
+      - name: agents
+      - name: jeu_de_test
+      - name: paiements
+      - name: echanges
+      - name: base_connaissances
