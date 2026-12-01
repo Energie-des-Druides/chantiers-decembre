@@ -60,7 +60,11 @@ Un test en échec (`ERROR`) bloque la suite de la chaîne, un avertissement (`WA
 
 ## 4. Entraîner et suivre avec MLflow
 
-Partez du squelette : `cp modele/squelette_entrainer.py modele/entrainer.py`, puis complétez les « À FAIRE » (table, cible, colonnes, une deuxième approche, votre métrique). Il enregistre déjà chaque essai dans MLflow.
+Le script `modele/entrainer.py` compare une référence naïve, un TF-IDF de mots et un TF-IDF de caractères pour la catégorie et l'urgence. Il enregistre les essais dans MLflow, promeut un champion par cible et crée `sortie/soumission_jeu_de_test.csv`. La même fonction `service/texte.py` construit le texte d'entrée pour l'entraînement et le futur service.
+
+La décision de sélection est le F1 macro pour la catégorie et le rappel de la classe `haute` pour l'urgence ; la précision de cette classe est aussi enregistrée pour rendre visibles les fausses alertes.
+
+Sur le VPS, après activation de l'environnement Python et chargement de `.env`, lancez `python modele/entrainer.py`. Le script réserve 20 % des données étiquetées pour la validation ; le jeu de test n'est lu qu'après la sélection et la promotion des modèles. Les fichiers de modèles et de soumission sont ignorés par Git.
 
 Ce qu'il fait, en résumé :
 
