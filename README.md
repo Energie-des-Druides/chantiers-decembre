@@ -66,6 +66,8 @@ La décision de sélection est le F1 macro pour la catégorie et le rappel de la
 
 Sur le VPS, après activation de l'environnement Python et chargement de `.env`, lancez `python modele/entrainer.py`. Le script réserve 20 % des données étiquetées pour la validation ; le jeu de test n'est lu qu'après la sélection et la promotion des modèles. Les fichiers de modèles et de soumission sont ignorés par Git.
 
+Pour lancer les tests unitaires : `python -m unittest discover -s tests`.
+
 Ce qu'il fait, en résumé :
 
 ```python
