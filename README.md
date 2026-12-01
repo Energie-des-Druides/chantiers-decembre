@@ -110,3 +110,66 @@ Un script `tourner.sh` enchaîne ingestion, `dbt build` et votre traitement. Lan
 | Données | staging de la nouvelle ressource, tests dbt, tables `marts/`, `dbt docs` |
 | Modèle | au moins deux approches comparées dans MLflow, la métrique de décision justifiée, un champion |
 | Exploitation | le service dans Docker, `/stats`, la chaîne en cron, la détection de dérive |
+
+## Exploitation du chantier Ciblage
+
+Les [choix et justifications de Ciblage](choix-ciblage.md) détaillent les pratiques retenues et les étapes restantes.
+
+Depuis la racine du dépôt, après avoir complété `.env` avec les accès d’équipe :
+
+```bash
+. .venv/bin/activate
+set -a && . ./.env && set +a
+DRUIDES_RESSOURCES=tickets,clients,paiements python ingestion/ingerer.py
+dbt build --project-dir dbt --profiles-dir dbt --select +variables_ciblage --indirect-selection cautious
+python modele/ciblage.py --entrainer
+./lancer_service.sh
+MAX_PAR_PASSAGE=5 ./tourner.sh
+```
+
+Sur le VPS, après un passage manuel réussi, ajouter au crontab le chemin réel du dépôt :
+
+```cron
+0 * * * * cd ~/druides && ./tourner.sh >> logs/chaine.log 2>&1
+```
+
+`tourner.sh` verrouille l’exécution, actualise les scores et rédige jusqu’à cinq
+nouveaux brouillons par passage (`MAX_PAR_PASSAGE`). La boîte locale
+`sortie/relances.jsonl` sert aussi de liste des clients déjà traités. Le service
+écoute sur l’interface de boucle locale et relit les exports à chaque requête.
+`/score/{client}` renvoie un score, `/liste?n=100` les premiers clients du top 5 %,
+`POST /relance/{client}` rédige un brouillon, `/sante` vérifie l’export et
+`/stats` affiche les volumes, la version, le coût estimé, le PSI et les
+réponses LLM au format invalide. OpenRouter choisit une invitation et une
+phrase d’aide dans des listes approuvées. Le service assemble le brouillon
+et utilise une combinaison de repli quand la réponse est invalide. Les
+brouillons restent dans le fichier local.
+
+La cible est l’existence d’une échéance positive dans les trois mois suivant
+la date de référence, encore impayée à la fin de ces trois mois. Une fenêtre
+sans échéance est écartée de l’évaluation. Les variables de facturation et
+les comptages de tickets s’arrêtent avant la date de référence. La validation
+utilise la dernière cohorte entièrement observable et l’apprentissage
+des cohortes dont les cibles se terminent au plus tard à cette date.
+La précision du top 5 % mesure la proportion de vrais impayés parmi les clients
+qui seraient relancés. MLflow compare la facturation seule, l’ajout des comptages de tickets,
+puis l’ajout du type de client et de la commune. Les deux premiers modèles
+sont éligibles au déploiement. `sortie/comparaison_communes.csv` compare les parts
+agrégées entre le top 5 % et la population.
+
+L’API fournit `montant_ttc`, `date_emission`, `date_echeance`, `date_paiement`
+et `consommation_kwh`. L’historique exige une facture émise avant la date
+de référence. La somme échue utilise les montants positifs avec une consommation
+positive et au plus 5 €/kWh. Les échéances aux montants suspects contribuent
+toujours aux compteurs et à l’observation des impayés. Le fichier
+`sortie/comparaison_cheque_energie.csv` mesure la part de clients ayant au moins
+un montant de chèque énergie positif observé dans le top 5 % et la population.
+
+Surveiller `logs/chaine.log`, `logs/alertes.log` et `docker logs druides-service`.
+Un PSI supérieur à 0,25 déclenche une alerte, et un PSI inférieur à 0,10 est
+classé stable. Le PSI compare deux passages consécutifs du même champion.
+En cas d’erreur API ou LLM, vérifier les accès du fichier `.env`, reconstruire le
+conteneur si ses variables ont changé, puis relancer `./tourner.sh`. Les
+brouillons déjà enregistrés restent acquis. Après entraînement, consulter les
+runs `ciblage` dans MLflow, puis consigner la lecture de 20 brouillons réels
+et les observations du top 5 % pour la restitution.
