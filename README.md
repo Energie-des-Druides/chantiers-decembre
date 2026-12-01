@@ -48,9 +48,11 @@ dbt docs generate --project-dir dbt --profiles-dir dbt && dbt docs serve --proje
 
 `dbt docs` montre la lignée : de quelle table brute vient chaque colonne.
 
-Déjà fait dans `dbt/models/staging/` : `stg_tickets`, `stg_clients`, `stg_agents`, `stg_jeu_de_test`. Lisez `stg_tickets.sql` : chaque correction y est commentée.
+Déjà fait dans `dbt/models/staging/` : `stg_tickets`, `stg_clients`, `stg_agents`, `stg_jeu_de_test` et `stg_base_connaissances`. Lisez `stg_tickets.sql` : chaque correction y est commentée.
 
-À vous : la table de staging de votre nouvelle ressource (`paiements`, `echanges` ou `base_connaissances`), ses tests, puis vos tables `marts/` pour la mission.
+Pour l'équipe Réponses, `marts/tickets_entrainement` et `marts/tickets_a_traiter` sont préparées. Il reste à examiner les fiches de connaissance et à définir, à partir de leur diffusion, statut, version et contenu, lesquelles peuvent être publiées dans `marts/fiches_publiables`.
+
+Pour les autres missions : créez la table de staging de votre nouvelle ressource (`paiements` ou `echanges`), ses tests, puis vos tables `marts/`.
 
 Un test en échec (`ERROR`) bloque la suite de la chaîne, un avertissement (`WARN`) la laisse passer. Choisissez pour chaque test.
 
