@@ -50,7 +50,7 @@ dbt docs generate --project-dir dbt --profiles-dir dbt && dbt docs serve --proje
 
 Déjà fait dans `dbt/models/staging/` : `stg_tickets`, `stg_clients`, `stg_agents`, `stg_jeu_de_test` et `stg_base_connaissances`. Lisez `stg_tickets.sql` : chaque correction y est commentée.
 
-Pour l'équipe Réponses, `marts/tickets_entrainement` et `marts/tickets_a_traiter` sont préparées. Il reste à examiner les fiches de connaissance et à définir, à partir de leur diffusion, statut, version et contenu, lesquelles peuvent être publiées dans `marts/fiches_publiables`.
+Pour l'équipe Réponses, `marts/tickets_entrainement` et `marts/tickets_a_traiter` sont préparées. `marts/fiches_publiables` ne garde que les fiches de diffusion `client` au statut `en_vigueur`. Ce filtre de métadonnées ne remplace pas la relecture du contenu : vérifiez qu'il ne contient pas d'information interne ni d'instructions à suivre par le LLM avant de l'utiliser en réponse.
 
 Pour les autres missions : créez la table de staging de votre nouvelle ressource (`paiements` ou `echanges`), ses tests, puis vos tables `marts/`.
 
