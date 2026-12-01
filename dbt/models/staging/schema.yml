@@ -55,3 +55,21 @@ models:
     columns:
       - name: ticket_id
         tests: [unique, not_null]
+
+  - name: tickets_entrainement
+    description: "Tickets clos hors jeu de test ; chaque ligne a au moins une cible annotée."
+    columns:
+      - name: ticket_id
+        tests: [unique, not_null]
+      - name: categorie
+        tests:
+          - relationships: {to: ref('ref_categories'), field: categorie}
+      - name: urgence
+        tests:
+          - accepted_values: {values: [haute, normale, basse]}
+
+  - name: tickets_a_traiter
+    description: "Tickets nouveaux à classer, sans étiquettes fournies au modèle."
+    columns:
+      - name: ticket_id
+        tests: [unique, not_null]
