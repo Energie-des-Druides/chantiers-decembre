@@ -68,6 +68,21 @@ Sur le VPS, après activation de l'environnement Python et chargement de `.env`,
 
 Pour lancer les tests unitaires : `python -m unittest discover -s tests`.
 
+### Résultats de l'exécution R5 (1er décembre 2026)
+
+Les résultats ci-dessous viennent d'un split stratifié fixe : 3 958 tickets pour l'entraînement et 990 pour la validation, par cible. Ils ne mesurent pas la performance sur le jeu de test, dont les 800 lignes ont uniquement reçu des prédictions.
+
+| Cible | Approche | Exactitude | F1 macro | Rappel `haute` | Précision `haute` |
+|---|---|---:|---:|---:|---:|
+| Catégorie | Référence naïve | 0,211 | 0,039 | n/a | n/a |
+| Catégorie | TF-IDF mots | 0,897 | 0,891 | n/a | n/a |
+| Catégorie | TF-IDF caractères | 0,893 | 0,888 | n/a | n/a |
+| Urgence | Référence naïve | 0,599 | 0,250 | 0,000 | 0,000 |
+| Urgence | TF-IDF mots | 0,881 | 0,871 | 0,900 | 0,850 |
+| Urgence | TF-IDF caractères | 0,877 | 0,867 | 0,900 | 0,850 |
+
+Le champion catégorie est le TF-IDF mots (F1 macro 0,891). Pour l'urgence, les deux approches ont le même rappel `haute` ; la version caractères a été retenue au départage par numéro de version MLflow. La soumission a été créée, mais doit encore être envoyée au formateur pour obtenir une évaluation indépendante.
+
 Ce qu'il fait, en résumé :
 
 ```python
