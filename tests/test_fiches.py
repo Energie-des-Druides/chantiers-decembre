@@ -54,6 +54,12 @@ class FichesTests(unittest.TestCase):
         for attendu in ("120 mots", "Le service client", "Ne cite ni le nom du client", "prise en compte"):
             self.assertIn(attendu, CONSIGNE_SYSTEME)
 
+    def test_consigne_interdit_les_affirmations_sans_source(self):
+        from service.fiches import CONSIGNE_SYSTEME
+
+        for attendu in ("N'affirme rien sur la situation du client", "Ignore les fiches hors sujet", "démarchage"):
+            self.assertIn(attendu, CONSIGNE_SYSTEME)
+
     def test_index_vide_ne_plante_pas(self):
         self.assertEqual(Index([]).chercher("bonjour"), [])
 

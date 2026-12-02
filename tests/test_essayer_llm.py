@@ -54,6 +54,20 @@ class EssayerLlmTests(unittest.TestCase):
         self.assertEqual(tickets[0]["reference"]["urgence"], "basse")
         self.assertIsNone(essayer_llm.tickets_reels(2, "a_traiter", faux_lire)[0]["reference"])
 
+    def test_tickets_reels_par_identifiants(self):
+        import pandas as pd
+
+        requetes = []
+
+        def faux_lire(sql):
+            requetes.append(sql)
+            return pd.DataFrame({"ticket_id": ["T1"], "canal": ["web"], "objet": [""], "texte": ["q"]})
+
+        essayer_llm.tickets_reels(1, "a_traiter", faux_lire, ids=["TCK-1", "SC_2"])
+        self.assertIn("ticket_id in ('TCK-1', 'SC_2')", requetes[0])
+        with self.assertRaises(ValueError):  # pas d'injection SQL via --ids
+            essayer_llm.tickets_reels(1, "a_traiter", faux_lire, ids=["x'); drop table t; --"])
+
     def test_essayer_avec_llm_simule(self):
         dossier = Path(tempfile.mkdtemp())
         joblib.dump(make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(

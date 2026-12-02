@@ -64,12 +64,20 @@ def construire_tickets_inventes():
     return tickets + [ticket(nom, objet, texte) for nom, objet, texte in TICKETS_PIEGES]
 
 
-def tickets_reels(n, source, lire):
-    """n tickets tirés de façon reproductible dans la table choisie (ordre par empreinte de l'identifiant)."""
+def tickets_reels(n, source, lire, ids=None):
+    """n tickets tirés de façon reproductible dans la table choisie (ordre par empreinte de l'identifiant).
+
+    `ids` : liste d'identifiants précis à rejouer (par exemple des brouillons relus à la main).
+    """
     colonnes = "ticket_id, canal, objet, texte"
     if source == "entrainement":
         colonnes += ", categorie, urgence"
-    df = lire(f"select {colonnes} from {TABLES[source]} where texte is not null "
+    filtre = ""
+    if ids:
+        if not all(re.fullmatch(r"[A-Za-z0-9_-]+", i) for i in ids):
+            raise ValueError("identifiant de ticket invalide")
+        filtre = " and ticket_id in (" + ", ".join(f"'{i}'" for i in ids) + ")"
+    df = lire(f"select {colonnes} from {TABLES[source]} where texte is not null{filtre} "
               f"order by hash(ticket_id) limit {int(n)}")
     tickets = []
     for ligne in df.to_dict("records"):
@@ -147,7 +155,8 @@ def main():
         tickets = construire_tickets_inventes()
     else:
         from druides import lire
-        tickets = tickets_reels(n, source, lire)
+        ids = lire_option("--ids", "").split(",") if "--ids" in sys.argv else None
+        tickets = tickets_reels(n if not ids else len(ids), source, lire, ids)
     hote = urlparse(os.environ.get("LLM_BASE_URL", "")).netloc or "(LLM_BASE_URL absent)"
     reel = "RÉELS (jeu fourni, non pseudonymisés)" if source != "inventes" else "inventés"
     print(f"{len(tickets)} tickets {reel} -> {hote}, modèle {os.environ.get('LLM_MODEL', '(LLM_MODEL absent)')}")
