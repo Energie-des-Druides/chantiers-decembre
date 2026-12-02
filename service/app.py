@@ -151,21 +151,29 @@ def repondre(ticket: Ticket):
     entree = texte_ticket(ticket.canal, ticket.objet, ticket.texte)
     resultat = classer_ticket(entree)
     fiches = etat.index.chercher(entree)
-    jetons = 0
+    jetons, messages = 0, []
     if not fiches:
         etat.sans_fiche += 1
         brouillon, statut = REPONSE_SANS_FICHE, "a_traiter_par_un_conseiller"
     else:
         try:
-            brouillon, jetons = appeler_llm(construire_messages(entree, fiches))
+            messages = construire_messages(entree, fiches)
+            brouillon, jetons = appeler_llm(messages)
             statut = "a_valider"
             etat.reponses += 1
             etat.jetons += jetons
         except Exception as erreur:  # noqa: BLE001  (le LLM est externe : tout peut arriver)
             etat.erreurs_llm += 1
             raise HTTPException(502, f"LLM indisponible : {type(erreur).__name__}") from erreur
-    etat.latences_ms.append((time.perf_counter() - debut) * 1000)
-    journaliser({"t": time.time(), "route": "repondre", "jetons": jetons,
+    duree_ms = (time.perf_counter() - debut) * 1000
+    etat.latences_ms.append(duree_ms)
+    # charte data, règle 10 : date, modèle, volume envoyé et reçu, durée, coût (jamais le texte du client)
+    journaliser({"t": time.time(), "route": "repondre", "appel_llm": bool(messages),
+                 "modele": os.environ.get("LLM_MODEL") if messages else None,
+                 "caracteres_envoyes": sum(len(m["content"]) for m in messages),
+                 "caracteres_recus": len(brouillon) if messages else 0,
+                 "duree_ms": round(duree_ms), "jetons": jetons,
+                 "cout_usd": round(jetons * float(os.environ.get("PRIX_PAR_MILLION_JETONS", "0")) / 1_000_000, 8),
                  "fiches": [f["fiche_id"] for f in fiches], **resultat})
     return {**resultat, "reponse": brouillon, "statut": statut,
             "fiches_utilisees": [f["fiche_id"] for f in fiches], "jetons": jetons}

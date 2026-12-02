@@ -86,6 +86,14 @@ class RoutesTests(unittest.TestCase):
         self.client.post("/classer", json={"texte": "TEXTE-SECRET-DU-CLIENT"})
         self.assertNotIn("TEXTE-SECRET", service_app.JOURNAL.read_text(encoding="utf-8"))
 
+    def test_le_journal_des_appels_llm_suit_la_regle_10_de_la_charte(self):
+        self.client.post("/repondre", json={"texte": "contester ma facture"})
+        ligne = json.loads(service_app.JOURNAL.read_text(encoding="utf-8").splitlines()[-1])
+        for champ in ("t", "modele", "caracteres_envoyes", "caracteres_recus", "duree_ms", "jetons", "cout_usd"):
+            self.assertIn(champ, ligne)
+        self.assertTrue(ligne["appel_llm"])
+        self.assertGreater(ligne["caracteres_envoyes"], 0)
+
     def test_llm_en_panne_renvoie_502(self):
         def casse(_messages):
             raise RuntimeError("boom")
