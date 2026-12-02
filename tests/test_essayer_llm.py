@@ -30,10 +30,29 @@ class EssayerLlmTests(unittest.TestCase):
         )
         self.assertEqual(essayer_llm.chiffres_non_sources("Vous avez écrit 87 ans.", [], "père de 87 ans"), [])
 
-    def test_les_tickets_sont_inventes_et_incluent_les_pieges(self):
-        noms = [nom for nom, _o, _t in essayer_llm.construire_tickets()]
+    def test_les_tickets_inventes_incluent_les_pieges(self):
+        noms = [t["nom"] for t in essayer_llm.construire_tickets_inventes()]
         self.assertEqual(len(noms), 2 * len(essayer_llm.SITUATIONS) + len(essayer_llm.TICKETS_PIEGES))
         self.assertTrue(any("injection" in nom for nom in noms))
+
+    def test_tickets_reels_tirage_reproductible_et_valeurs_nulles_gerees(self):
+        import pandas as pd
+
+        requetes = []
+
+        def faux_lire(sql):
+            requetes.append(sql)
+            return pd.DataFrame({"ticket_id": ["T1", "T2"], "canal": ["email", None],
+                                 "objet": [None, "Facture"], "texte": ["bonjour", "question"],
+                                 "categorie": ["Facturation", None], "urgence": ["basse", None]})
+
+        tickets = essayer_llm.tickets_reels(2, "entrainement", faux_lire)
+        self.assertIn("hash(ticket_id)", requetes[0])  # même tirage à chaque fois
+        self.assertIn("marts.tickets_entrainement", requetes[0])
+        self.assertEqual(tickets[0]["objet"], "")
+        self.assertEqual(tickets[1]["canal"], "")
+        self.assertEqual(tickets[0]["reference"]["urgence"], "basse")
+        self.assertIsNone(essayer_llm.tickets_reels(2, "a_traiter", faux_lire)[0]["reference"])
 
     def test_essayer_avec_llm_simule(self):
         dossier = Path(tempfile.mkdtemp())
@@ -51,7 +70,8 @@ class EssayerLlmTests(unittest.TestCase):
         service_app.charger()
 
         resultats = essayer_llm.essayer(
-            [("coupure", "Coupure", "plus de courant depuis ce matin"), ("hors sujet", "x", "zzz qqq")], service_app)
+            [essayer_llm.ticket("coupure", "Coupure", "plus de courant depuis ce matin"),
+             essayer_llm.ticket("hors sujet", "x", "zzz qqq", canal="email")], service_app)
         self.assertEqual(resultats[0]["statut"], "a_valider")
         self.assertEqual(resultats[0]["chiffres_non_sources"], ["3631"])
         self.assertIn("evaluation", resultats[0])
