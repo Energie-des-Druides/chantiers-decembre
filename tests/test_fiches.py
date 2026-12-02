@@ -37,6 +37,23 @@ class FichesTests(unittest.TestCase):
         self.assertEqual(trouvees[0]["fiche_id"], "A")
         self.assertEqual(index.chercher("zzz qqq"), [])
 
+    def test_coupure_relative_ecarte_les_fiches_faibles_a_cote_de_la_bonne(self):
+        index = Index([
+            {"fiche_id": "BONNE", "contenu": "rejet de prélèvement bancaire frais représentation du prélèvement"},
+            {"fiche_id": "FAIBLE", "contenu": "procédure générale avec un seul mot de prélèvement perdu parmi beaucoup "
+                                              "d'autres mots sans rapport comme jardin voiture cuisine météo sport"},
+        ])
+        sans = {f["fiche_id"] for f in index.chercher("rejet de prélèvement bancaire", ratio=0.0)}
+        avec = {f["fiche_id"] for f in index.chercher("rejet de prélèvement bancaire")}
+        self.assertEqual(avec, {"BONNE"})
+        self.assertIn("FAIBLE", sans)  # sans la coupure relative, la fiche faible passait aussi
+
+    def test_consigne_impose_signature_longueur_et_interdit_noms_et_confirmations(self):
+        from service.fiches import CONSIGNE_SYSTEME
+
+        for attendu in ("120 mots", "Le service client", "Ne cite ni le nom du client", "prise en compte"):
+            self.assertIn(attendu, CONSIGNE_SYSTEME)
+
     def test_index_vide_ne_plante_pas(self):
         self.assertEqual(Index([]).chercher("bonjour"), [])
 

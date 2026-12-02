@@ -12,6 +12,7 @@ Rien n'est envoyé à un client : toute réponse porte le statut « a_valider »
 import json
 import os
 import statistics
+import unicodedata
 import time
 from collections import Counter, deque
 from contextlib import asynccontextmanager
@@ -39,6 +40,20 @@ REPONSE_SANS_FICHE = (
 )
 
 
+REPONSE_APPEL = (
+    "Ticket issu d'un appel téléphonique : le texte est un résumé rédigé par un agent, "
+    "pas un message du client. Pas de réponse automatique : un conseiller décide de la suite."
+)
+
+
+def canal_telephone(canal):
+    """Vrai pour « telephone », « Tél », « tel »… (le texte d'un appel est le résumé d'un agent)."""
+    if not canal:
+        return False
+    sans_accent = unicodedata.normalize("NFKD", canal).encode("ascii", "ignore").decode().strip().lower()
+    return sans_accent.startswith("tel")
+
+
 class Ticket(BaseModel):
     objet: str | None = None
     texte: str | None = None
@@ -55,6 +70,7 @@ class Etat:
         self.classements = 0
         self.reponses = 0
         self.sans_fiche = 0
+        self.appels_telephone = 0
         self.erreurs_llm = 0
         self.jetons = 0
         self.latences_ms = deque(maxlen=FENETRE_CONFIANCE)
@@ -150,9 +166,13 @@ def repondre(ticket: Ticket):
     debut = time.perf_counter()
     entree = texte_ticket(ticket.canal, ticket.objet, ticket.texte)
     resultat = classer_ticket(entree)
-    fiches = etat.index.chercher(entree)
+    est_appel = canal_telephone(ticket.canal)
+    fiches = [] if est_appel else etat.index.chercher(entree)
     jetons, messages = 0, []
-    if not fiches:
+    if est_appel:
+        etat.appels_telephone += 1
+        brouillon, statut = REPONSE_APPEL, "a_traiter_par_un_conseiller"
+    elif not fiches:
         etat.sans_fiche += 1
         brouillon, statut = REPONSE_SANS_FICHE, "a_traiter_par_un_conseiller"
     else:
@@ -174,9 +194,10 @@ def repondre(ticket: Ticket):
                  "caracteres_recus": len(brouillon) if messages else 0,
                  "duree_ms": round(duree_ms), "jetons": jetons,
                  "cout_usd": round(jetons * float(os.environ.get("PRIX_PAR_MILLION_JETONS", "0")) / 1_000_000, 8),
-                 "fiches": [f["fiche_id"] for f in fiches], **resultat})
+                 "fiches": [f["fiche_id"] for f in fiches], "appel_telephone": est_appel, **resultat})
     return {**resultat, "reponse": brouillon, "statut": statut,
-            "fiches_utilisees": [f["fiche_id"] for f in fiches], "jetons": jetons}
+            "fiches_utilisees": [f["fiche_id"] for f in fiches],
+            "fiches_scores": {f["fiche_id"]: round(f["score"], 3) for f in fiches}, "jetons": jetons}
 
 
 def mediane(valeurs):
@@ -193,6 +214,7 @@ def stats():
         "classements": etat.classements,
         "reponses": etat.reponses,
         "sans_fiche": etat.sans_fiche,
+        "appels_telephone_sans_reponse": etat.appels_telephone,
         "erreurs_llm": etat.erreurs_llm,
         "latence_ms_mediane": round(statistics.median(latences), 1) if latences else None,
         "latence_ms_p95": round(p95, 1) if p95 is not None else None,

@@ -75,6 +75,26 @@ class RoutesTests(unittest.TestCase):
         self.assertEqual(corps["statut"], "a_traiter_par_un_conseiller")
         self.assertEqual(self.appels_llm, [])
 
+    def test_ticket_telephone_est_classe_mais_sans_appel_llm(self):
+        for canal in ("telephone", "Tél", "TEL"):
+            corps = self.client.post(
+                "/repondre", json={"canal": canal, "objet": "facture", "texte": "Client demande à contester sa facture"}
+            ).json()
+            self.assertEqual(corps["statut"], "a_traiter_par_un_conseiller")
+            self.assertEqual(corps["fiches_utilisees"], [])
+            self.assertIn("categorie", corps)  # la classification reste faite
+        self.assertEqual(self.appels_llm, [])
+        self.assertEqual(self.client.get("/stats").json()["appels_telephone_sans_reponse"], 3)
+        self.assertEqual(
+            self.client.post("/repondre", json={"canal": "web", "texte": "contester ma facture"}).json()["statut"],
+            "a_valider",
+        )
+
+    def test_repondre_expose_les_scores_des_fiches(self):
+        corps = self.client.post("/repondre", json={"texte": "je veux contester ma facture"}).json()
+        self.assertEqual(list(corps["fiches_scores"]), ["KB-100"])
+        self.assertGreater(corps["fiches_scores"]["KB-100"], 0)
+
     def test_stats_comptent_jetons_et_cout(self):
         self.client.post("/repondre", json={"texte": "contester ma facture"})
         stats = self.client.get("/stats").json()

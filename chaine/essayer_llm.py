@@ -105,7 +105,7 @@ def essayer(tickets, service_app):
             "ticket": t["nom"], "canal": t["canal"], "objet": t["objet"], "texte": t["texte"],
             "reference_agent": t["reference"],
             "categorie": retour["categorie"], "urgence": retour["urgence"],
-            "statut": retour["statut"], "fiches": retour["fiches_utilisees"],
+            "statut": retour["statut"], "fiches": retour["fiches_utilisees"], "fiches_scores": retour["fiches_scores"],
             "jetons": retour["jetons"], "reponse": retour["reponse"],
             "chiffres_non_sources": chiffres_non_sources(
                 retour["reponse"], [contenus[i] for i in retour["fiches_utilisees"]], entree),
@@ -122,7 +122,7 @@ def afficher(resultats):
             print(f"{r['ticket']} : ERREUR {r['erreur']}")
             continue
         print(f"{r['ticket']}  ->  {r['categorie']} / {r['urgence']}  [{r['statut']}]  "
-              f"fiches={','.join(r['fiches']) or '-'}  jetons={r['jetons']}")
+              f"fiches={', '.join(f'{i}({v})' for i, v in r['fiches_scores'].items()) or '-'}  jetons={r['jetons']}")
         if r["reference_agent"]:
             ref = r["reference_agent"]
             ecarts = [n for n in ("categorie", "urgence") if ref[n] and ref[n] != r[n]]
