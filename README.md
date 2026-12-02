@@ -133,3 +133,17 @@ Un script `tourner.sh` enchaîne ingestion, `dbt build` et votre traitement. Lan
 | Données | staging de la nouvelle ressource, tests dbt, tables `marts/`, `dbt docs` |
 | Modèle | au moins deux approches comparées dans MLflow, la métrique de décision justifiée, un champion |
 | Exploitation | le service dans Docker, `/stats`, la chaîne en cron, la détection de dérive |
+
+## 5. Service FastAPI (R6)
+
+Le service (`service/app.py`) classe un ticket et prépare un **brouillon** de réponse. Il ne lit jamais DuckDB : il charge `service/modeles/*.joblib` (écrits par `modele/entrainer.py`) et `service/donnees/fiches_publiables.json`.
+
+```bash
+python chaine/exporter_fiches.py     # fiches publiables -> JSON (écarte KB-081/042/043, retire les commentaires HTML)
+./lancer_service.sh                  # construit l'image, relance le conteneur, vérifie /sante
+curl -s localhost:8000/classer -H 'Content-Type: application/json' -d '{"objet":"…","texte":"…","canal":"email"}'
+```
+
+Routes : `GET /sante`, `POST /classer`, `POST /repondre`, `GET /stats`. Toute réponse porte `statut: a_valider` : rien ne part vers un client. Sans fiche pertinente, le LLM n'est pas appelé (`a_traiter_par_un_conseiller`). Après une promotion de modèle, relancer `./lancer_service.sh`.
+
+Tests (LLM simulé, données synthétiques) : `python -m unittest discover -s tests -t .` ; les tests de routes demandent `fastapi` et `httpx`.
